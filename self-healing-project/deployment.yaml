@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: self-healing-app
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: self-healing
+  template:
+    metadata:
+      labels:
+        app: self-healing
+    spec:
+      containers:
+      - name: app
+        image: self-healing-app:v3
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 3000
+
+        livenessProbe:
+          httpGet:
+            path: /api/status
+            port: 3000
+          initialDelaySeconds: 5
+          periodSeconds: 5
+
+        readinessProbe:
+          httpGet:
+            path: /api/status
+            port: 3000
+          initialDelaySeconds: 3
+          periodSeconds: 5
+
+        volumeMounts:
+        - mountPath: "/data"
+          name: storage
+
+      volumes:
+      - name: storage
+        persistentVolumeClaim:
+          claimName: self-healing-pvc
